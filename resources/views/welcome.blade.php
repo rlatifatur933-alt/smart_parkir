@@ -421,7 +421,7 @@
                     </li>
                     <li class="nav-item ms-3">
                         <a class="btn btn-nav" href="{{ route('login') }}">
-                            <i class="fas fa-sign-in-alt"></i> Masuk
+                            <i class="fas fa-sign-in-alt"></i> Login
                         </a>
                     </li>
                 </ul>

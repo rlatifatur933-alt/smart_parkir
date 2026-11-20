@@ -155,22 +155,23 @@
     }
 
     .btn-add {
-        background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+        background: #0277bd;
         border: none;
         color: white;
         padding: 12px 25px;
         border-radius: 10px;
         font-weight: 600;
-        transition: all 0.3s;
+        transition: all 0.2s ease;
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        box-shadow: 0 4px 6px rgba(243, 156, 18, 0.2);
+        box-shadow: 0 3px 8px rgba(2, 119, 189, 0.25);
     }
 
     .btn-add:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 15px rgba(243, 156, 18, 0.4);
+        background: #01579b;
+        transform: translateY(-1px);
+        box-shadow: 0 5px 12px rgba(2, 119, 189, 0.35);
         color: white;
     }
     
@@ -224,22 +225,17 @@
                 </thead>
                 <tbody>
                     @foreach($tarif as $t)
+                    @php
+                        $jenisLower = strtolower(trim($t->jenis_kendaraan));
+                        $badgeClass = $jenisLower === 'motor' ? 'badge-motor' : ($jenisLower === 'mobil' ? 'badge-mobil' : 'badge-lainnya');
+                        $iconClass = $jenisLower === 'motor' ? 'fa-motorcycle' : ($jenisLower === 'mobil' ? 'fa-car' : 'fa-car-side');
+                    @endphp
                     <tr>
                         <td><strong>#{{ $t->id_tarif }}</strong></td>
                         <td>
-                            @if($t->jenis_kendaraan == 'motor')
-                                <span class="badge-jenis badge-motor">
-                                    <i class="fas fa-motorcycle me-1"></i>Motor
-                                </span>
-                            @elseif($t->jenis_kendaraan == 'mobil')
-                                <span class="badge-jenis badge-mobil">
-                                    <i class="fas fa-car me-1"></i>Mobil
-                                </span>
-                            @else
-                                <span class="badge-jenis badge-lainnya">
-                                    <i class="fas fa-truck me-1"></i>Lainnya
-                                </span>
-                            @endif
+                            <span class="badge-jenis {{ $badgeClass }}">
+                                <i class="fas {{ $iconClass }} me-1"></i>{{ ucwords($t->jenis_kendaraan) }}
+                            </span>
                         </td>
                         <td>
                             <span class="tarif-amount">
@@ -249,7 +245,7 @@
                         <td class="text-center">
                             <div class="action-buttons justify-content-center">
                                 <button type="button" class="btn btn-edit" 
-                                        onclick="editTarif({{ $t->id_tarif }}, '{{ $t->jenis_kendaraan }}', {{ $t->tarif_per_jam }})">
+                                        onclick="editTarif({{ $t->id_tarif }}, @js($t->jenis_kendaraan), {{ $t->tarif_per_jam }})">
                                     <i class="fas fa-edit"></i> Edit
                                 </button>
                                 <form action="{{ route('admin.tarif.destroy', $t->id_tarif) }}" method="POST" 
@@ -292,12 +288,9 @@
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Jenis Kendaraan <span class="text-danger">*</span></label>
-                        <select name="jenis_kendaraan" class="form-select" required>
-                            <option value="">-- Pilih Jenis --</option>
-                            <option value="motor">🏍️ Motor</option>
-                            <option value="mobil">🚗 Mobil</option>
-                            <option value="lainnya">🚚 Lainnya</option>
-                        </select>
+                        <input type="text" name="jenis_kendaraan" class="form-control" 
+                               placeholder="Contoh: Motor, Mobil, Truk, Sepeda" required>
+                        <small class="text-muted">Ketik sendiri jenis kendaraannya</small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold">Tarif per Jam (Rp) <span class="text-danger">*</span></label>
@@ -326,19 +319,15 @@
                 <h5 class="modal-title">
                     <i class="fas fa-edit me-2"></i>Edit Tarif Parkir
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dropdown="modal"></button>
             </div>
             <form id="formEditTarif" method="POST">
                 @csrf
                 @method('PUT')
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Jenis Kendaraan</label>
-                        <select name="jenis_kendaraan" id="edit_jenis_kendaraan" class="form-select" required>
-                            <option value="motor">🏍️ Motor</option>
-                            <option value="mobil">🚗 Mobil</option>
-                            <option value="lainnya">🚚 Lainnya</option>
-                        </select>
+                        <label class="form-label fw-bold">Jenis Kendaraan <span class="text-danger">*</span></label>
+                        <input type="text" name="jenis_kendaraan" id="edit_jenis_kendaraan" class="form-control" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold">Tarif per Jam (Rp)</label>

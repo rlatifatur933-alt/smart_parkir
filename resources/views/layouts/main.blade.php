@@ -298,6 +298,10 @@
                 <a class="nav-link {{ request()->routeIs('admin.area.*') ? 'active' : '' }}" href="{{ route('admin.area.index') }}">
                     <i class="fas fa-map-marker-alt"></i> Area Parkir
                 </a>
+
+                <a class="nav-link {{ request()->routeIs('admin.metode*') ? 'active' : '' }}" href="{{ route('admin.metode.index') }}">
+                    <i class="fas fa-wallet me-2"></i> Metode Pembayaran
+                </a>
             @endif
             
             {{-- Menu Khusus Admin --}}

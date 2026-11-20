@@ -125,7 +125,7 @@
         display: inline-block;
     }
 
-    /* PRINT STYLES - Sembunyikan SEMUA kecuali struk */
+    /* PRINT STYLES - Sembunyikan SEMUA kecuali modal struk */
     @media print {
         @page {
             margin: 10mm;
@@ -137,12 +137,10 @@
             print-color-adjust: exact !important;
         }
         
-        /* Sembunyikan SEMUA elemen */
         body * {
             visibility: hidden !important;
         }
         
-        /* Tampilkan hanya modal struk dan isinya */
         #modalStruk,
         #modalStruk *,
         #modalStruk .modal-content,
@@ -151,7 +149,6 @@
             visibility: visible !important;
         }
         
-        /* Reset posisi modal */
         #modalStruk {
             position: absolute !important;
             left: 0 !important;
@@ -171,19 +168,16 @@
             max-width: 400px !important;
         }
         
-        /* Sembunyikan tombol di modal */
         #modalStruk .modal-footer,
         #modalStruk button,
         #modalStruk .btn-close {
             display: none !important;
         }
         
-        /* Hide scrollbar */
         body {
             overflow: visible !important;
         }
         
-        /* Hide everything else */
         .main-sidebar,
         .main-header,
         .main-footer,
@@ -205,7 +199,6 @@
             padding: 0 !important;
         }
     }
-
 </style>
 @endsection
 
@@ -427,13 +420,13 @@
     </div>
 </div>
 
-<!-- Modal Konfirmasi Keluar -->
+<!-- Modal Konfirmasi Keluar & Pilih Metode Pembayaran -->
 <div class="modal fade" id="modalKeluar" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="border-radius: 15px; border: none;">
             <div class="modal-header" style="background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); color: white; border-radius: 15px 15px 0 0;">
                 <h5 class="modal-title">
-                    <i class="fas fa-sign-out-alt me-2"></i>Konfirmasi Keluar
+                    <i class="fas fa-sign-out-alt me-2"></i>Konfirmasi Keluar & Pembayaran
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
@@ -446,7 +439,28 @@
                     <strong class="plat-nomor" id="platNomorKeluar"></strong><br>
                     akan keluar dari area parkir?
                 </p>
-                <div class="alert alert-info">
+
+                <!-- Pilihan Metode Pembayaran -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Pilih Metode Pembayaran <span class="text-danger">*</span></label>
+                    <select id="metode_pembayaran" name="metode_pembayaran" class="form-select form-select-lg" required>
+                        <option value="">-- Pilih Metode Pembayaran --</option>
+                        @foreach($metodePembayaran as $metode)
+                            <option value="{{ $metode->kode }}">{{ $metode->nama_metode }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Wadah QR / Info Non-Tunai -->
+                <div id="qrisContainer" class="text-center mb-3" style="display: none; background: #f8f9fa; padding: 15px; border-radius: 10px; border: 1px dashed #ccc;">
+                    <label class="form-label fw-bold text-success mb-2" id="qrisLabel">Scan QR untuk Pembayaran</label>
+                    <div>
+                        <img id="qrisImage" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=SMART-PARKIR-PAYMENT" alt="QR Code" style="max-width: 160px; border-radius: 8px; border: 4px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    </div>
+                    <small class="text-muted d-block mt-2" id="qrisHint">Silakan scan menggunakan aplikasi pembayaran yang dipilih</small>
+                </div>
+
+                <div class="alert alert-info mb-0">
                     <i class="fas fa-info-circle me-2"></i>
                     Sistem akan menghitung durasi dan biaya parkir secara otomatis.
                 </div>
@@ -463,24 +477,26 @@
     </div>
 </div>
 
-<!-- Modal Struk Pembayaran -->
+<!-- Modal Struk (Bukti Masuk & Bukti Keluar) -->
 <div class="modal fade" id="modalStruk" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="border-radius: 15px; border: none;">
-            <div class="modal-header" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; border-radius: 15px 15px 0 0;">
+            <!-- Ubah background header menjadi gradasi biru -->
+            <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 15px 15px 0 0;">
                 <h5 class="modal-title">
-                    <i class="fas fa-receipt me-2"></i>Struk Pembayaran
+                    <i class="fas fa-receipt me-2"></i>Cetak Struk Parkir
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4" id="strukContent">
-                <!-- Isi struk akan diisi via JavaScript -->
+                <!-- Isi struk diisi via JavaScript -->
             </div>
             <div class="modal-footer" style="border: none;">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 8px;">
                     <i class="fas fa-times me-1"></i>Tutup
                 </button>
-                <button type="button" class="btn btn-success" onclick="window.print()" style="border-radius: 8px;">
+                <!-- Tombol cetak struk disesuaikan jadi warna biru -->
+                <button type="button" class="btn btn-primary" onclick="window.print()" style="background: #667eea; border: none; border-radius: 8px;">
                     <i class="fas fa-print me-1"></i>Cetak Struk
                 </button>
             </div>
@@ -499,7 +515,7 @@ document.getElementById('plat_nomor').addEventListener('input', function() {
     this.value = this.value.toUpperCase();
 });
 
-// Submit Form Parkir Masuk dengan AJAX
+// Submit Form Parkir Masuk dengan AJAX & Munculkan Struk Bukti Masuk
 document.getElementById('formParkirMasuk').addEventListener('submit', function(e) {
     e.preventDefault();
     
@@ -525,10 +541,10 @@ document.getElementById('formParkirMasuk').addEventListener('submit', function(e
                 icon: 'success',
                 title: 'Berhasil!',
                 text: 'Kendaraan ' + data.data.plat_nomor + ' berhasil masuk!',
-                timer: 2000,
+                timer: 1500,
                 showConfirmButton: false
             }).then(() => {
-                location.reload();
+                tampilkanStrukMasuk(data.data);
             });
         } else {
             Swal.fire({
@@ -562,7 +578,7 @@ function updateDurasi() {
         const sekarang = new Date();
         
         const diffMs = sekarang - waktuMasuk;
-        const menitTotal = Math.floor(diffMs / 60000); // konversi ms ke menit
+        const menitTotal = Math.floor(diffMs / 60000);
         const jam = Math.floor(menitTotal / 60);
         const menit = menitTotal % 60;
         
@@ -585,10 +601,8 @@ function updateDurasi() {
     });
 }
 
-// Update durasi setiap 30 detik
 setInterval(updateDurasi, 30000);
 
-// Update durasi segera setelah halaman load
 document.addEventListener('DOMContentLoaded', function() {
     updateDurasi();
 });
@@ -600,10 +614,11 @@ function konfirmasiKeluar(idParkir, platNomor, jenis) {
     new bootstrap.Modal(document.getElementById('modalKeluar')).show();
 }
 
-// Proses Keluar
+// Proses Keluar dengan Metode Pembayaran (Cash / QRIS)
 document.getElementById('btnProsesKeluar').addEventListener('click', function() {
     if(!idParkirKeluar) return;
     
+    const metodePembayaran = document.getElementById('metode_pembayaran').value;
     const btn = this;
     const originalText = btn.innerHTML;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Memproses...';
@@ -615,15 +630,15 @@ document.getElementById('btnProsesKeluar').addEventListener('click', function() 
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
             'Accept': 'application/json',
             'Content-Type': 'application/json'
-        }
+        },
+        body: JSON.stringify({ metode_pembayaran: metodePembayaran })
     })
     .then(response => response.json())
     .then(data => {
         bootstrap.Modal.getInstance(document.getElementById('modalKeluar')).hide();
         
         if(data.success) {
-            // Tampilkan struk
-            tampilkanStruk(data.data);
+            tampilkanStrukKeluar(data.data);
         } else {
             Swal.fire({
                 icon: 'error',
@@ -647,56 +662,164 @@ document.getElementById('btnProsesKeluar').addEventListener('click', function() 
     });
 });
 
-// Fungsi Tampilkan Struk
-function tampilkanStruk(data) {
-    const now = new Date();
-    const tanggal = now.toLocaleDateString('id-ID', { 
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
-    });
-    const jam = now.toLocaleTimeString('id-ID');
-    
+// Tampilkan Struk Bukti Masuk (Nuansa Biru-Putih)
+function tampilkanStrukMasuk(data) {
     const html = `
-        <div style="font-family: 'Courier New', monospace; padding: 20px;">
-            <div style="text-align: center; border-bottom: 2px dashed #333; padding-bottom: 15px; margin-bottom: 15px;">
-                <h4 style="margin: 0 0 5px 0; font-size: 18px;">🅿️ SMART PARKIR</h4>
-                <small style="color: #666;">STRUK PEMBAYARAN PARKIR</small>
-                <p style="margin: 5px 0 0 0; font-size: 11px; color: #666;">${tanggal}</p>
+        <div style="font-family: 'Courier New', monospace; padding: 15px; color: #000; background: #fff;">
+            <div style="text-align: center; border-bottom: 2px solid #667eea; padding-bottom: 10px; margin-bottom: 12px;">
+                <h4 style="margin: 0 0 3px 0; font-size: 18px; font-weight: bold; color: #667eea;">🅿️ SMART PARKIR</h4>
+                <div style="font-size: 11px; font-weight: bold; letter-spacing: 1px; color: #555;">STRUK BUKTI MASUK KENDARAAN</div>
+            </div>
+            <div style="margin-bottom: 15px; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span style="font-weight: bold; color: #333;">Plat Nomor:</span>
+                    <strong style="font-size: 15px; background: #f0f3ff; color: #667eea; padding: 2px 6px; border-radius: 4px;">${data.plat_nomor}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span style="font-weight: bold; color: #333;">Jenis Kendaraan:</span>
+                    <span style="font-weight: bold;">${data.jenis_kendaraan}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span style="font-weight: bold; color: #333;">Area Parkir:</span>
+                    <span style="font-weight: bold;">${data.nama_area}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span style="font-weight: bold; color: #333;">Nama Pemilik:</span>
+                    <span style="font-weight: bold;">${data.pemilik}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span style="font-weight: bold; color: #333;">Petugas:</span>
+                    <span style="font-weight: bold;">${data.nama_petugas}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span style="font-weight: bold; color: #333;">Waktu Masuk:</span>
+                    <span style="font-weight: bold;">${data.waktu_masuk}</span>
+                </div>
+            </div>
+            <div style="border-top: 2px solid #667eea; padding-top: 10px; text-align: center; font-size: 11px; font-weight: bold; color: #444;">
+                <p style="margin: 0;">Harap simpan struk ini sebagai bukti kepemilikan kendaraan saat keluar.</p>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('strukContent').innerHTML = html;
+    const modalStruk = new bootstrap.Modal(document.getElementById('modalStruk'));
+    modalStruk.show();
+    
+    document.getElementById('modalStruk').addEventListener('hidden.bs.modal', function () {
+        location.reload();
+    }, { once: true });
+}
+
+// Tampilkan Struk Pembayaran Keluar (Nuansa Biru-Putih)
+function tampilkanStrukKeluar(data) {
+    const html = `
+        <div style="font-family: 'Courier New', monospace; padding: 15px; color: #000; background: #fff;">
+            <div style="text-align: center; border-bottom: 2px solid #667eea; padding-bottom: 10px; margin-bottom: 12px;">
+                <h4 style="margin: 0 0 3px 0; font-size: 18px; font-weight: bold; color: #667eea;">🅿️ SMART PARKIR</h4>
+                <div style="font-size: 11px; font-weight: bold; letter-spacing: 1px; color: #555;">STRUK PEMBAYARAN PARKIR</div>
             </div>
             
-            <div style="margin-bottom: 15px;">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 11px;">
-                    <span style="color: #666;">Plat Nomor</span>
-                    <span style="font-weight: bold;">: ${data.plat_nomor}</span>
+            <div style="margin-bottom: 12px; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 7px;">
+                    <span style="font-weight: bold; color: #333;">Plat Nomor:</span>
+                    <strong style="font-size: 15px; background: #f0f3ff; color: #667eea; padding: 2px 6px; border-radius: 4px;">${data.plat_nomor}</strong>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 11px;">
-                    <span style="color: #666;">Waktu Masuk</span>
-                    <span style="font-weight: bold;">: ${data.waktu_masuk}</span>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 7px;">
+                    <span style="font-weight: bold; color: #333;">Nama Pemilik:</span>
+                    <span style="font-weight: bold;">${data.pemilik}</span>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 11px;">
-                    <span style="color: #666;">Waktu Keluar</span>
-                    <span style="font-weight: bold;">: ${data.waktu_keluar}</span>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 7px;">
+                    <span style="font-weight: bold; color: #333;">Petugas:</span>
+                    <span style="font-weight: bold;">${data.nama_petugas}</span>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 11px;">
-                    <span style="color: #666;">Durasi Parkir</span>
-                    <span style="font-weight: bold;">: ${data.durasi_jam} Jam</span>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 7px;">
+                    <span style="font-weight: bold; color: #333;">Waktu Masuk:</span>
+                    <span style="font-weight: bold;">${data.waktu_masuk}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 7px;">
+                    <span style="font-weight: bold; color: #333;">Waktu Keluar:</span>
+                    <span style="font-weight: bold;">${data.waktu_keluar}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 7px;">
+                    <span style="font-weight: bold; color: #333;">Durasi Parkir:</span>
+                    <span style="font-weight: bold;">${data.durasi_jam} Jam</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 7px;">
+                    <span style="font-weight: bold; color: #333;">Metode Bayar:</span>
+                    <span style="font-weight: bold; color: #667eea;">${data.metode_pembayaran}</span>
                 </div>
             </div>
             
-            <div style="border-top: 2px dashed #333; margin: 15px 0;"></div>
+            <div style="border-top: 2px solid #667eea; margin: 12px 0;"></div>
             
-            <div style="text-align: center; margin: 15px 0;">
-                <div style="font-size: 12px; color: #666; margin-bottom: 5px;">TOTAL BAYAR</div>
-                <div style="font-size: 20px; font-weight: bold; color: #11998e;">${data.formatted_biaya}</div>
+            <div style="text-align: center; margin: 12px 0;">
+                <div style="font-size: 12px; font-weight: bold; color: #333; margin-bottom: 3px;">TOTAL BAYAR</div>
+                <div style="font-size: 22px; font-weight: bold; color: #667eea;">${data.formatted_biaya}</div>
             </div>
             
-            <div style="border-top: 2px dashed #333; padding-top: 15px; text-align: center; font-size: 10px; color: #666;">
+            <div style="border-top: 2px solid #667eea; padding-top: 10px; text-align: center; font-size: 11px; font-weight: bold; color: #444;">
                 <p style="margin: 0;">Terima kasih telah menggunakan layanan Smart Parkir</p>
             </div>
         </div>
     `;
     
     document.getElementById('strukContent').innerHTML = html;
-    new bootstrap.Modal(document.getElementById('modalStruk')).show();
+    const modalStruk = new bootstrap.Modal(document.getElementById('modalStruk'));
+    modalStruk.show();
+
+    document.getElementById('modalStruk').addEventListener('hidden.bs.modal', function () {
+        location.reload();
+    }, { once: true });
+}
+
+// Event listener untuk memunculkan/menyembunyikan QRIS saat pilihan metode pembayaran diubah
+document.getElementById('metode_pembayaran').addEventListener('change', function() {
+    const qrisContainer = document.getElementById('qrisContainer');
+    if (this.value === 'qris') {
+        qrisContainer.style.display = 'block'; // Tampilkan QR Code
+    } else {
+        qrisContainer.style.display = 'none';  // Sembunyikan QR Code
+    }
+});
+
+// Pastikan ketika modal konfirmasi keluar dibuka, pilihan dikembalikan ke 'cash' dan QRIS disembunyikan
+function konfirmasiKeluar(idParkir, platNomor, jenis) {
+    idParkirKeluar = idParkir;
+    document.getElementById('platNomorKeluar').textContent = platNomor;
+    
+    // Reset pilihan ke cash setiap modal dibuka
+    document.getElementById('metode_pembayaran').value = 'cash';
+    document.getElementById('qrisContainer').style.display = 'none';
+
+    new bootstrap.Modal(document.getElementById('modalKeluar')).show();
+}
+
+const selectMetode = document.getElementById('metode_pembayaran');
+const qrisContainer = document.getElementById('qrisContainer');
+const qrisLabel = document.getElementById('qrisLabel');
+const qrisImage = document.getElementById('qrisImage');
+
+function updateTampilanMetode() {
+    if (!selectMetode || !qrisContainer) return;
+
+    const kode = (selectMetode.value || '').trim().toLowerCase();
+    const namaTeks = selectMetode.options[selectMetode.selectedIndex]?.text || '';
+
+    // Sembunyikan jika belum ada pilihan atau pilihannya cash / tunai
+    if (!kode || kode === 'cash' || kode === 'tunai') {
+        qrisContainer.style.display = 'none';
+        return;
+    }
+
+    qrisContainer.style.display = 'block';
+    qrisLabel.textContent = 'Pembayaran via ' + namaTeks;
+    qrisImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent('SMART-PARKIR-' + kode.toUpperCase());
+}
+
+if (selectMetode) {
+    selectMetode.addEventListener('change', updateTampilanMetode);
+    document.getElementById('modalKeluar')?.addEventListener('shown.bs.modal', updateTampilanMetode);
 }
 </script>
 @endsection

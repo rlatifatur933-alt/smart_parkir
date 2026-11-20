@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use App\Http\Controllers\TransaksiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\MetodePembayaranController;
 use App\Models\User;
 use App\Models\AreaParkir;
 use App\Models\Transaksi;
@@ -392,6 +393,12 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
             'users'
         ));
     })->name('admin.log.index');
+
+    // Route CRUD Metode Pembayaran (Admin)
+    Route::get('/admin/metode-pembayaran', [MetodePembayaranController::class, 'index'])->name('admin.metode.index');
+    Route::post('/admin/metode-pembayaran', [MetodePembayaranController::class, 'store'])->name('admin.metode.store');
+    Route::put('/admin/metode-pembayaran/{id}', [MetodePembayaranController::class, 'update'])->name('admin.metode.update');
+    Route::delete('/admin/metode-pembayaran/{id}', [MetodePembayaranController::class, 'destroy'])->name('admin.metode.destroy');
 
 //Route petugas
     

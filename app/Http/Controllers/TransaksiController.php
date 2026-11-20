@@ -7,12 +7,12 @@ use App\Models\Kendaraan;
 use App\Models\AreaParkir;
 use App\Models\Tarif;
 use App\Models\LogAktivitas;
+use App\Models\MetodePembayaran;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class TransaksiController extends Controller
 {
-
     public function index()
     {
         $areas = AreaParkir::all();
@@ -21,8 +21,13 @@ class TransaksiController extends Controller
             ->orderBy('waktu_masuk', 'desc')
             ->get();
 
-        return view('parkir.index', compact('areas', 'transaksiAktif'));
-    }
+        $metodePembayaran = MetodePembayaran::where('status', 'aktif')
+            ->orderBy('id_metode')
+            ->get();
+
+        return view('parkir.index', compact('areas', 'transaksiAktif', 'metodePembayaran'));
+    }   
+
     public function parkirMasuk(Request $request)
     {
         // Validasi input
@@ -34,7 +39,6 @@ class TransaksiController extends Controller
             'pemilik' => 'nullable|string|max:100',
         ]);
 
-        // ✅ CEK PLAT NOMOR SUDAH TERSEDIA (SEDANG PARKIR)
         $platSudahAda = Kendaraan::where('plat_nomor', strtoupper($validated['plat_nomor']))
             ->whereHas('transaksiAktif', function($query) {
                 $query->where('status', 'masuk');
@@ -48,7 +52,6 @@ class TransaksiController extends Controller
             ], 422);
         }
 
-        // Cek kapasitas area
         $area = AreaParkir::find($validated['id_area']);
         if ($area->terisi >= $area->kapasitas) {
             return response()->json([
@@ -57,7 +60,6 @@ class TransaksiController extends Controller
             ], 422);
         }
 
-        // Cari atau buat kendaraan
         $kendaraan = Kendaraan::firstOrCreate(
             ['plat_nomor' => strtoupper($validated['plat_nomor'])],
             [
@@ -68,7 +70,6 @@ class TransaksiController extends Controller
             ]
         );
 
-        // Ambil tarif
         $tarif = Tarif::where('jenis_kendaraan', $validated['jenis_kendaraan'])->first();
         if (!$tarif) {
             return response()->json([
@@ -77,7 +78,6 @@ class TransaksiController extends Controller
             ], 422);
         }
 
-        // Buat transaksi
         $transaksi = Transaksi::create([
             'id_kendaraan' => $kendaraan->id_kendaraan,
             'id_area' => $validated['id_area'],
@@ -88,24 +88,35 @@ class TransaksiController extends Controller
             'biaya_total' => 0,
         ]);
 
-        // Update area terisi
         $area->increment('terisi');
 
-        // Catat log aktivitas
         LogAktivitas::create([
             'id_user' => auth()->id(),
             'aktivitas' => 'Kendaraan masuk: ' . $kendaraan->plat_nomor,
             'waktu_aktivitas' => now(),
         ]);
 
+        $transaksi->load(['kendaraan', 'area', 'user']);
+
+        // Mengambil nama petugas dari kolom 'nama_lengkap'
+        $userLogin = auth()->user();
+        $namaPetugas = $userLogin->nama_lengkap ?? ($transaksi->user->nama_lengkap ?? 'Petugas');
+
         return response()->json([
             'success' => true,
             'message' => 'Kendaraan berhasil masuk!',
-            'data' => $transaksi
+            'data' => [
+                'plat_nomor' => $transaksi->kendaraan->plat_nomor,
+                'jenis_kendaraan' => ucfirst($transaksi->kendaraan->jenis_kendaraan),
+                'nama_area' => $transaksi->area->nama_area ?? '-',
+                'pemilik' => $transaksi->kendaraan->pemilik ?? 'Umum',
+                'nama_petugas' => $namaPetugas,
+                'waktu_masuk' => Carbon::parse($transaksi->waktu_masuk)->format('d/m/Y H:i')
+            ]
         ]);
     }
 
-    public function parkirKeluar($id_parkir)
+    public function parkirKeluar(Request $request, $id_parkir)
     {
         DB::beginTransaction();
         try {
@@ -118,16 +129,18 @@ class TransaksiController extends Controller
             $waktuMasuk = Carbon::parse($transaksi->waktu_masuk);
             $waktuKeluar = Carbon::now();
             
-            // Hitung durasi (minimal 1 jam)
             $durasiJam = ceil($waktuMasuk->diffInMinutes($waktuKeluar) / 60);
             $durasiJam = max(1, $durasiJam); 
 
+            // Perbaikan sintaks perkalian biaya total
             $biayaTotal = $durasiJam * ($transaksi->tarif->tarif_per_jam ?? 0);
+            $metodePembayaran = $request->input('metode_pembayaran', 'cash');
 
             $transaksi->update([
                 'waktu_keluar' => $waktuKeluar,
                 'durasi_jam' => $durasiJam,
                 'biaya_total' => $biayaTotal,
+                'metode_pembayaran' => $metodePembayaran,
                 'status' => 'keluar'
             ]);
 
@@ -137,11 +150,15 @@ class TransaksiController extends Controller
 
             LogAktivitas::create([
                 'id_user' => auth()->id() ?? 1,
-                'aktivitas' => 'Kendaraan keluar: ' . $transaksi->kendaraan->plat_nomor . ' (Biaya: Rp ' . number_format($biayaTotal, 0, ',', '.') . ')',
+                'aktivitas' => 'Kendaraan keluar: ' . $transaksi->kendaraan->plat_nomor . ' (Biaya: Rp ' . number_format($biayaTotal, 0, ',', '.') . ' - ' . strtoupper($metodePembayaran) . ')',
                 'waktu_aktivitas' => $waktuKeluar
             ]);
 
             DB::commit();
+
+            // Mengambil nama petugas dari kolom 'nama_lengkap'
+            $userLogin = auth()->user();
+            $namaPetugas = $userLogin->nama_lengkap ?? ($transaksi->user->nama_lengkap ?? 'Petugas');
             
             return response()->json([
                 'success' => true, 
@@ -149,11 +166,14 @@ class TransaksiController extends Controller
                 'data' => [
                     'id_parkir' => $transaksi->id_parkir,
                     'plat_nomor' => $transaksi->kendaraan->plat_nomor,
-                    'waktu_masuk' => $waktuMasuk->format('d/m/Y H:i'), // ✅ TAMBAHKAN
-                    'waktu_keluar' => $waktuKeluar->format('d/m/Y H:i'), // ✅ TAMBAHKAN
+                    'pemilik' => $transaksi->kendaraan->pemilik ?? 'Umum',
+                    'nama_petugas' => $namaPetugas,
+                    'waktu_masuk' => $waktuMasuk->format('d/m/Y H:i'),
+                    'waktu_keluar' => $waktuKeluar->format('d/m/Y H:i'),
                     'durasi_jam' => $durasiJam,
                     'biaya_total' => $biayaTotal,
-                    'formatted_biaya' => 'Rp ' . number_format($biayaTotal, 0, ',', '.')
+                    'formatted_biaya' => 'Rp ' . number_format($biayaTotal, 0, ',', '.'),
+                    'metode_pembayaran' => strtoupper($metodePembayaran)
                 ]
             ]);
 
