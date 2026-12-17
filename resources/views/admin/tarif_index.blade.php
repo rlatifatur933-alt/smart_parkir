@@ -69,6 +69,9 @@
         background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
         color: white;
         padding: 20px 25px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
     }
     
     .table-header h5 { margin: 0; font-weight: 600; }
@@ -106,6 +109,24 @@
         font-weight: 700;
         color: #27ae60;
         font-size: 1rem;
+    }
+
+    .tarif-note {
+        display: block;
+        color: #64748b;
+        font-size: 0.78rem;
+        margin-top: 3px;
+    }
+
+    .gubeng-info {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #f39c12;
+        border-radius: 12px;
+        padding: 14px 18px;
+        margin-bottom: 24px;
+        color: #334155;
+        font-size: 0.9rem;
     }
     
     .action-buttons {
@@ -192,8 +213,7 @@
 @section('content')
 <div class="container-fluid">
     
-    <!-- Header dengan Tombol Tambah -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
         <div>
             <h2 style="margin: 0; font-weight: 700; color: #1e293b; font-size: 22pt;">
                 <i class="bi bi-cash-coin" style="color: #f39c12; margin-right: 8px;"></i> Manajemen Tarif Parkir
@@ -205,7 +225,12 @@
         </button>
     </div>
 
-    <!-- Tabel Tarif -->
+    <div class="gubeng-info">
+        <strong>Ketentuan Tarif:</strong>
+        <strong>Motor</strong> (acuan Stasiun Gubeng Surabaya): 1 jam pertama <strong>Rp 3.000</strong>, jam berikutnya <strong>Rp 2.000/jam</strong>, maks. harian <strong>Rp 13.000</strong>, inap <strong>Rp 12.000/hari</strong>.
+        <strong>Mobil</strong>: 1 jam pertama <strong>Rp 5.000</strong>, jam berikutnya <strong>Rp 3.000/jam</strong>.
+    </div>
+
     <div class="table-card">
         <div class="table-header">
             <h5><i class="fas fa-list me-2"></i>Daftar Tarif Parkir</h5>
@@ -218,8 +243,8 @@
                 <thead>
                     <tr>
                         <th width="10%">ID</th>
-                        <th width="30%">Jenis Kendaraan</th>
-                        <th width="30%">Tarif / Jam</th>
+                        <th width="25%">Jenis Kendaraan</th>
+                        <th width="35%">Tarif / Ketentuan</th>
                         <th width="30%" class="text-center">Aksi</th>
                     </tr>
                 </thead>
@@ -238,9 +263,25 @@
                             </span>
                         </td>
                         <td>
-                            <span class="tarif-amount">
-                                Rp {{ number_format($t->tarif_per_jam, 0, ',', '.') }}
-                            </span>
+                            @if($jenisLower === 'motor')
+                                <span class="tarif-amount">
+                                    Rp 3.000 <small class="text-muted fw-normal">(Jam ke-1)</small>
+                                </span>
+                                <span class="tarif-note">
+                                    Jam berikutnya: Rp {{ number_format($t->tarif_per_jam ?: 2000, 0, ',', '.') }}/jam &bull; Maks. harian: Rp 13.000 &bull; Inap: Rp 12.000/hari
+                                </span>
+                            @elseif($jenisLower === 'mobil')
+                                <span class="tarif-amount">
+                                    Rp 5.000 <small class="text-muted fw-normal">(Jam ke-1)</small>
+                                </span>
+                                <span class="tarif-note">
+                                    Jam berikutnya: Rp 3.000/jam
+                                </span>
+                            @else
+                                <span class="tarif-amount">
+                                    Rp {{ number_format($t->tarif_per_jam, 0, ',', '.') }} <small class="text-muted fw-normal">/ jam</small>
+                                </span>
+                            @endif
                         </td>
                         <td class="text-center">
                             <div class="action-buttons justify-content-center">
@@ -273,7 +314,6 @@
     </div>
 </div>
 
-<!-- Modal Tambah Tarif -->
 <div class="modal fade" id="modalTambahTarif" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content" style="border-radius: 15px; border: none;">
@@ -295,7 +335,7 @@
                     <div class="mb-3">
                         <label class="form-label fw-bold">Tarif per Jam (Rp) <span class="text-danger">*</span></label>
                         <input type="number" name="tarif_per_jam" class="form-control" placeholder="Contoh: 2000" required min="0">
-                        <small class="text-muted">Masukkan tarif parkir per jam dalam Rupiah</small>
+                        <small class="text-muted">Motor: jam ke-1 Rp 3.000, jam berikutnya Rp 2.000, maks. harian Rp 13.000, inap Rp 12.000/hari. Mobil: jam ke-1 Rp 5.000, jam berikutnya Rp 3.000.</small>
                     </div>
                 </div>
                 <div class="modal-footer" style="border: none;">
@@ -311,7 +351,6 @@
     </div>
 </div>
 
-<!-- Modal Edit Tarif -->
 <div class="modal fade" id="modalEditTarif" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content" style="border-radius: 15px; border: none;">
@@ -319,7 +358,7 @@
                 <h5 class="modal-title">
                     <i class="fas fa-edit me-2"></i>Edit Tarif Parkir
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dropdown="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <form id="formEditTarif" method="POST">
                 @csrf
@@ -332,6 +371,7 @@
                     <div class="mb-3">
                         <label class="form-label fw-bold">Tarif per Jam (Rp)</label>
                         <input type="number" name="tarif_per_jam" id="edit_tarif_per_jam" class="form-control" required min="0">
+                        <small class="text-muted">Motor: jam ke-1 Rp 3.000, jam berikutnya Rp 2.000, maks. harian Rp 13.000, inap Rp 12.000/hari. Mobil: jam ke-1 Rp 5.000, jam berikutnya Rp 3.000.</small>
                     </div>
                 </div>
                 <div class="modal-footer" style="border: none;">
@@ -351,7 +391,6 @@
 @section('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-// Fungsi untuk membuka modal tambah
 function openModalTambah() {
     new bootstrap.Modal(document.getElementById('modalTambahTarif')).show();
 }

@@ -263,7 +263,6 @@
                                 <option value="">-- Pilih Jenis --</option>
                                 <option value="motor">🏍️ Motor</option>
                                 <option value="mobil">🚗 Mobil</option>
-                                <option value="lainnya">🚚 Lainnya</option>
                             </select>
                         </div>
 
@@ -481,7 +480,6 @@
 <div class="modal fade" id="modalStruk" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="border-radius: 15px; border: none;">
-            <!-- Ubah background header menjadi gradasi biru -->
             <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 15px 15px 0 0;">
                 <h5 class="modal-title">
                     <i class="fas fa-receipt me-2"></i>Cetak Struk Parkir
@@ -495,7 +493,6 @@
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 8px;">
                     <i class="fas fa-times me-1"></i>Tutup
                 </button>
-                <!-- Tombol cetak struk disesuaikan jadi warna biru -->
                 <button type="button" class="btn btn-primary" onclick="window.print()" style="background: #667eea; border: none; border-radius: 8px;">
                     <i class="fas fa-print me-1"></i>Cetak Struk
                 </button>
@@ -742,24 +739,22 @@ function tampilkanStrukKeluar(data) {
                     <span style="font-weight: bold;">${data.waktu_keluar}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 7px;">
-                    <span style="font-weight: bold; color: #333;">Durasi Parkir:</span>
-                    <span style="font-weight: bold;">${data.durasi_jam} Jam</span>
+                    <span style="font-weight: bold; color: #333;">Durasi:</span>
+                    <span style="font-weight: bold;">${data.durasi_jam} jam</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 7px;">
                     <span style="font-weight: bold; color: #333;">Metode Bayar:</span>
-                    <span style="font-weight: bold; color: #667eea;">${data.metode_pembayaran}</span>
+                    <span style="font-weight: bold;">${data.metode_pembayaran}</span>
                 </div>
             </div>
             
-            <div style="border-top: 2px solid #667eea; margin: 12px 0;"></div>
-            
-            <div style="text-align: center; margin: 12px 0;">
-                <div style="font-size: 12px; font-weight: bold; color: #333; margin-bottom: 3px;">TOTAL BAYAR</div>
-                <div style="font-size: 22px; font-weight: bold; color: #667eea;">${data.formatted_biaya}</div>
+            <div style="border-top: 2px dashed #667eea; border-bottom: 2px dashed #667eea; padding: 10px 0; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <strong style="font-size: 14px; color: #333;">TOTAL BAYAR:</strong>
+                <strong style="font-size: 17px; color: #667eea;">${data.formatted_biaya}</strong>
             </div>
             
-            <div style="border-top: 2px solid #667eea; padding-top: 10px; text-align: center; font-size: 11px; font-weight: bold; color: #444;">
-                <p style="margin: 0;">Terima kasih telah menggunakan layanan Smart Parkir</p>
+            <div style="text-align: center; font-size: 11px; font-weight: bold; color: #444;">
+                <p style="margin: 0;">Terima kasih telah menggunakan layanan Smart Parkir.</p>
             </div>
         </div>
     `;
@@ -767,59 +762,10 @@ function tampilkanStrukKeluar(data) {
     document.getElementById('strukContent').innerHTML = html;
     const modalStruk = new bootstrap.Modal(document.getElementById('modalStruk'));
     modalStruk.show();
-
+    
     document.getElementById('modalStruk').addEventListener('hidden.bs.modal', function () {
         location.reload();
     }, { once: true });
-}
-
-// Event listener untuk memunculkan/menyembunyikan QRIS saat pilihan metode pembayaran diubah
-document.getElementById('metode_pembayaran').addEventListener('change', function() {
-    const qrisContainer = document.getElementById('qrisContainer');
-    if (this.value === 'qris') {
-        qrisContainer.style.display = 'block'; // Tampilkan QR Code
-    } else {
-        qrisContainer.style.display = 'none';  // Sembunyikan QR Code
-    }
-});
-
-// Pastikan ketika modal konfirmasi keluar dibuka, pilihan dikembalikan ke 'cash' dan QRIS disembunyikan
-function konfirmasiKeluar(idParkir, platNomor, jenis) {
-    idParkirKeluar = idParkir;
-    document.getElementById('platNomorKeluar').textContent = platNomor;
-    
-    // Reset pilihan ke cash setiap modal dibuka
-    document.getElementById('metode_pembayaran').value = 'cash';
-    document.getElementById('qrisContainer').style.display = 'none';
-
-    new bootstrap.Modal(document.getElementById('modalKeluar')).show();
-}
-
-const selectMetode = document.getElementById('metode_pembayaran');
-const qrisContainer = document.getElementById('qrisContainer');
-const qrisLabel = document.getElementById('qrisLabel');
-const qrisImage = document.getElementById('qrisImage');
-
-function updateTampilanMetode() {
-    if (!selectMetode || !qrisContainer) return;
-
-    const kode = (selectMetode.value || '').trim().toLowerCase();
-    const namaTeks = selectMetode.options[selectMetode.selectedIndex]?.text || '';
-
-    // Sembunyikan jika belum ada pilihan atau pilihannya cash / tunai
-    if (!kode || kode === 'cash' || kode === 'tunai') {
-        qrisContainer.style.display = 'none';
-        return;
-    }
-
-    qrisContainer.style.display = 'block';
-    qrisLabel.textContent = 'Pembayaran via ' + namaTeks;
-    qrisImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent('SMART-PARKIR-' + kode.toUpperCase());
-}
-
-if (selectMetode) {
-    selectMetode.addEventListener('change', updateTampilanMetode);
-    document.getElementById('modalKeluar')?.addEventListener('shown.bs.modal', updateTampilanMetode);
 }
 </script>
 @endsection

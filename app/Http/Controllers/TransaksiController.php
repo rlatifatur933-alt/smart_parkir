@@ -26,14 +26,13 @@ class TransaksiController extends Controller
             ->get();
 
         return view('parkir.index', compact('areas', 'transaksiAktif', 'metodePembayaran'));
-    }   
+    }
 
     public function parkirMasuk(Request $request)
     {
-        // Validasi input
         $validated = $request->validate([
             'plat_nomor' => 'required|string|max:15',
-            'jenis_kendaraan' => 'required|in:motor,mobil,lainnya',
+            'jenis_kendaraan' => 'required|in:motor,mobil',
             'id_area' => 'required|exists:tb_area_parkir,id_area',
             'warna' => 'nullable|string|max:20',
             'pemilik' => 'nullable|string|max:100',
@@ -52,7 +51,7 @@ class TransaksiController extends Controller
             ], 422);
         }
 
-        $area = AreaParkir::find($validated['id_area']);
+        $area = AreaParkir::findOrFail($validated['id_area']);
         if ($area->terisi >= $area->kapasitas) {
             return response()->json([
                 'success' => false,
@@ -98,7 +97,6 @@ class TransaksiController extends Controller
 
         $transaksi->load(['kendaraan', 'area', 'user']);
 
-        // Mengambil nama petugas dari kolom 'nama_lengkap'
         $userLogin = auth()->user();
         $namaPetugas = $userLogin->nama_lengkap ?? ($transaksi->user->nama_lengkap ?? 'Petugas');
 
@@ -128,12 +126,46 @@ class TransaksiController extends Controller
 
             $waktuMasuk = Carbon::parse($transaksi->waktu_masuk);
             $waktuKeluar = Carbon::now();
-            
-            $durasiJam = ceil($waktuMasuk->diffInMinutes($waktuKeluar) / 60);
-            $durasiJam = max(1, $durasiJam); 
 
-            // Perbaikan sintaks perkalian biaya total
-            $biayaTotal = $durasiJam * ($transaksi->tarif->tarif_per_jam ?? 0);
+            $totalMenit = max(1, $waktuMasuk->diffInMinutes($waktuKeluar));
+            // 1 jam 3 menit (63 mnt) -> tetap 1 jam; mulai 1 jam 30 menit (90 mnt) -> jadi 2 jam
+            $durasiJam = (int) floor(($totalMenit + 30) / 60);
+            $durasiJam = max(1, $durasiJam);
+
+            $jenisKendaraan = strtolower($transaksi->kendaraan->jenis_kendaraan ?? '');
+
+            if ($jenisKendaraan === 'motor') {
+                // Tarif Stasiun Gubeng Surabaya (Motor):
+                // Jam ke-1: Rp 3.000 | Jam berikutnya: Rp 2.000 | Maks. harian: Rp 13.000 | Inap: Rp 12.000/hari
+                $tarifAwal = 3000;
+                $tarifJamBerikutnya = (int) ($transaksi->tarif->tarif_per_jam ?? 2000);
+                $maksimalHarian = 13000;
+                $tarifInapPerHari = 12000;
+
+                if ($durasiJam <= 24) {
+                    $biaya = $tarifAwal + max(0, $durasiJam - 1) * $tarifJamBerikutnya;
+                    $biayaTotal = min($biaya, $maksimalHarian);
+                } else {
+                    $hariMenginap = (int) floor(($durasiJam - 1) / 24);
+                    $jamHariBerjalan = (($durasiJam - 1) % 24) + 1;
+
+                    $biayaInap = $hariMenginap * $tarifInapPerHari;
+                    $biayaHariBerjalan = min(
+                        $tarifAwal + max(0, $jamHariBerjalan - 1) * $tarifJamBerikutnya,
+                        $maksimalHarian
+                    );
+
+                    $biayaTotal = $biayaInap + $biayaHariBerjalan;
+                }
+            } elseif ($jenisKendaraan === 'mobil') {
+                // Tarif Mobil: Jam ke-1 Rp 5.000 | Jam berikutnya Rp 3.000
+                $tarifAwal = 5000;
+                $tarifJamBerikutnya = 3000;
+                $biayaTotal = $tarifAwal + max(0, $durasiJam - 1) * $tarifJamBerikutnya;
+            } else {
+                $biayaTotal = $durasiJam * ($transaksi->tarif->tarif_per_jam ?? 0);
+            }
+
             $metodePembayaran = $request->input('metode_pembayaran', 'cash');
 
             $transaksi->update([
@@ -156,13 +188,12 @@ class TransaksiController extends Controller
 
             DB::commit();
 
-            // Mengambil nama petugas dari kolom 'nama_lengkap'
             $userLogin = auth()->user();
             $namaPetugas = $userLogin->nama_lengkap ?? ($transaksi->user->nama_lengkap ?? 'Petugas');
-            
+
             return response()->json([
-                'success' => true, 
-                'message' => 'Berhasil keluar!', 
+                'success' => true,
+                'message' => 'Berhasil keluar!',
                 'data' => [
                     'id_parkir' => $transaksi->id_parkir,
                     'plat_nomor' => $transaksi->kendaraan->plat_nomor,
